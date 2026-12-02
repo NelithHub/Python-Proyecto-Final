@@ -691,19 +691,118 @@
 #BLOB -> datos binarios (imagenes, videos, etc.) - avanzado
 
 
+# import sqlite3
+
+# conexion = sqlite3.connect("productos.db")
+
+# lapiz = conexion.cursor()
+# lapiz.execute("""
+#             CREATE TABLE IF NOTT EXISTS productos(
+#                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+#                 nombre TEXTNOT NULL,
+#                 precio REAL NOT NULL,
+#             )""")
+# conexion.commit()
+# conexion.close()
+
+
+# CLASE 14 - INSERTAR DATOS EN LA BASE DE DATOS
+
 import sqlite3
 
-conexion = sqlite3.connect("productos.db")
-
-lapiz = conexion.cursor()
-lapiz.execute("""
-            CREATE TABLE IF NOTT EXISTS productos(
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nombre TEXTNOT NULL,
-                precio REAL NOT NULL,
-            )""")
-conexion.commit()
-conexion.close()
 
 
+DB = "instituto.db"
 
+def conectar():
+    return sqlite3.connect(DB)
+
+# C -> Create - INSERT INTO
+# R -> Read - SELECT
+# U -> Update - UPDATE
+# D -> Delete - DELETE
+
+
+
+
+# crear_tabla()
+
+def agregar_alumno(nombre, edad , curso):
+    # C 
+    conexion = conectar()
+    lapiz = conexion.cursor()
+    lapiz.execute("""
+        INSERT INTO alumnos (nombre, edad, curso)
+        VALUES (?, ?, ?)
+    """, (nombre, edad, curso))
+    conexion.commit()
+    conexion.close()
+
+# READ / select
+def mostrar_alumnos():
+# R
+    conexion = conectar()
+    alumnos = conexion.execute("SELECT * FROM alumnos").fetchall()
+    
+    if not alumnos:
+        print("No hay alumnos registrados.")
+    
+    for id_, nombre, edad, curso in alumnos:
+        print(f"ID: {id_} | Nombre: {nombre} | Edad: {edad} | Curso: {curso}")
+
+
+def actualizar_alumno():
+    # U
+    conexion = conectar()
+    conexion.execute("UPDATE alumnos SET nombre = ?, edad = ?, curso = ? WHERE id = ?", (nombre, edad, curso, id_))
+    conexion.commit()
+    conexion.close()
+
+
+def eliminar_alumno():
+    # D
+    conexion = conectar()
+    conexion.execute("DELETE FROM alumnos WHERE id = ?",(id_alumno,))
+    conexion.commit()
+    conexion.close()
+
+
+# def eliminar_alumno_inseguro():
+#     # 
+#     conexion = conectar()
+#     conexion.execute(f"DELETE FROM alumnos WHERE id = {id_alumno}") 
+#     # Peligroso
+
+# # 1+1
+
+
+def registrar_alumno_con_transaccion(NOMBRE, EDAD, CURSI):
+    conexion = conectar()
+
+    try:
+        conexion.execute("BEGIN TRANSACTION")
+
+        conexion.execute("INSERT INTO alumnos (nombre, edad, curso) VALUES (?, ?, ?)", 
+        (NOMBRE, EDAD, CURSI))
+        conexion.commit()
+
+    except sqlite3.Error as e:
+        conexion.rollback()
+        print("Error :", e)
+    finally:
+        conexion.close()
+
+
+
+def crea_base_dato_compelta():
+    conexion = conectar()
+    conexion.execute("""
+                        CREATE TABLE IF NOT EXISTS alumnos (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        nombre TEXT NOT NULL,
+                        edad INTEGER NOT NULL,
+                        curso TEXT NOT NULL
+                    )
+                    """)
+    conexion.commit()
+    conexion.close()
