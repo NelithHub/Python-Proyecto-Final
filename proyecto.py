@@ -12,7 +12,7 @@ RUTA_BD = os.path.join(RUTA_CARPETA, "inventario.db")
 
 # Conecta con inventario.db (si no existe, SQLite lo crea) y devuelve conexion y cursor
 def conectar_bd():
-    conexion = sqlite3.connect(RUTA_BD)
+    conexion = sqlite3.connect("inventario.db")
     cursor = conexion.cursor()
     return conexion, cursor
 
