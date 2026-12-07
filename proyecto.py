@@ -2,22 +2,17 @@ import os
 import sqlite3
 from colorama import Fore, Style, init
 
-# Inicializa colorama para que los colores se vean bien en la terminal de Windows
 init(autoreset=True)
 
-# Guarda inventario.db en la misma carpeta donde está este archivo .py
 RUTA_CARPETA = os.path.dirname(os.path.abspath(__file__))
 RUTA_BD = os.path.join(RUTA_CARPETA, "inventario.db")
 
-
-# Conecta con inventario.db (si no existe, SQLite lo crea) y devuelve conexion y cursor
 def conectar_bd():
     conexion = sqlite3.connect("inventario.db")
     cursor = conexion.cursor()
     return conexion, cursor
 
 
-# Crea la tabla 'productos' con todas las columnas pedidas si todavía no existe
 def inicializar_bd():
     conexion, cursor = conectar_bd()
     cursor.execute("""
@@ -33,8 +28,6 @@ def inicializar_bd():
     conexion.commit()
     conexion.close()
 
-
-# Inserta un producto nuevo en la tabla 'productos'
 def insertar_producto(nombre, descripcion, cantidad, precio, categoria):
     conexion, cursor = conectar_bd()
     cursor.execute("""
@@ -45,7 +38,6 @@ def insertar_producto(nombre, descripcion, cantidad, precio, categoria):
     conexion.close()
 
 
-# Obtiene todos los productos guardados en la tabla 'productos'
 def obtener_productos():
     conexion, cursor = conectar_bd()
     cursor.execute("""
@@ -57,7 +49,7 @@ def obtener_productos():
     return productos
 
 
-# Pide un texto y repite mientras quede vacío o tenga solo espacios
+
 def pedir_texto_obligatorio(mensaje):
     valor = input(mensaje).strip()
     while valor == "":
@@ -66,7 +58,7 @@ def pedir_texto_obligatorio(mensaje):
     return valor
 
 
-# Pide un número entero mayor a 0
+
 def pedir_entero_positivo(mensaje):
     valor = input(mensaje).strip()
     while not valor.isdigit() or int(valor) == 0:
@@ -75,7 +67,6 @@ def pedir_entero_positivo(mensaje):
     return int(valor)
 
 
-# Pide un precio mayor a 0 (acepta decimales como 1500.5)
 def pedir_precio_positivo(mensaje):
     precio = input(mensaje).strip().replace(",", ".")
     while True:
@@ -89,7 +80,6 @@ def pedir_precio_positivo(mensaje):
         precio = input(mensaje).strip().replace(",", ".")
 
 
-# --- Programa principal ---
 inicializar_bd()
 opcion = ""
 
