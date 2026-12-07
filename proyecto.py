@@ -4,9 +4,6 @@ from colorama import Fore, Style, init
 
 init(autoreset=True)
 
-RUTA_CARPETA = os.path.dirname(os.path.abspath(__file__))
-RUTA_BD = os.path.join(RUTA_CARPETA, "inventario.db")
-
 def conectar_bd():
     conexion = sqlite3.connect("inventario.db")
     cursor = conexion.cursor()
@@ -48,6 +45,50 @@ def obtener_productos():
     conexion.close()
     return productos
 
+def obtener_producto_por_id(id_producto):
+    """Busca un producto por su ID exacto. Devuelve la tupla o None si no existe."""
+    conexion, cursor = conectar_bd()
+    cursor.execute("""
+        SELECT id, nombre, descripcion, cantidad, precio, categoria
+        FROM productos
+        WHERE id = ?
+    """, (id_producto,))
+    producto = cursor.fetchone()
+    conexion.close()
+    return producto
+
+
+def buscar_productos(campo, termino):
+    """Busca productos por 'id', 'nombre' o 'categoria' y devuelve una lista."""
+    conexion, cursor = conectar_bd()
+
+    if campo == "id":
+        cursor.execute("""
+            SELECT id, nombre, descripcion, cantidad, precio, categoria
+            FROM productos
+            WHERE id = ?
+        """, (termino,))
+    elif campo == "nombre":
+        cursor.execute("""
+            SELECT id, nombre, descripcion, cantidad, precio, categoria
+            FROM productos
+            WHERE LOWER(nombre) LIKE LOWER(?)
+            ORDER BY id ASC
+        """, (f"%{termino}%",))
+    elif campo == "categoria":
+        cursor.execute("""
+            SELECT id, nombre, descripcion, cantidad, precio, categoria
+            FROM productos
+            WHERE LOWER(categoria) LIKE LOWER(?)
+            ORDER BY id ASC
+        """, (f"%{termino}%",))
+    else:
+        conexion.close()
+        return []
+
+    resultados = cursor.fetchall()
+    conexion.close()
+    return resultados
 
 
 def pedir_texto_obligatorio(mensaje):
@@ -78,6 +119,16 @@ def pedir_precio_positivo(mensaje):
             pass
         print(Fore.RED + "Ingresa un precio numérico mayor a 0.")
         precio = input(mensaje).strip().replace(",", ".")
+
+def eliminar_producto(id_producto):
+    """Elimina un producto de la tabla 'productos' según su ID."""
+    conexion, cursor = conectar_bd()
+    cursor.execute("""
+        DELETE FROM productos
+        WHERE id = ?
+    """, (id_producto,))
+    conexion.commit()
+    conexion.close()
 
 
 inicializar_bd()
@@ -123,14 +174,59 @@ while opcion != "5":
 
     elif opcion == "3":
         print(Fore.CYAN + "\n--- Buscar producto ---")
-        print(Fore.YELLOW + "Todavía pendiente de pasar a SQLite.")
+        print("1. Buscar por ID")
+        print("2. Buscar por nombre")
+        print("3. Buscar por categoría")
+        sub_opcion = input("Elige un criterio (1-3): ").strip()
+
+        if sub_opcion == "1":
+            id_buscado = pedir_entero_positivo("Ingresa el ID del producto: ")
+            encontrados = buscar_productos("id", id_buscado)
+        elif sub_opcion == "2":
+            nombre_buscado = pedir_texto_obligatorio("Ingresa el nombre a buscar: ")
+            encontrados = buscar_productos("nombre", nombre_buscado)
+        elif sub_opcion == "3":
+            cat_buscada = pedir_texto_obligatorio("Ingresa la categoría a buscar: ")
+            encontrados = buscar_productos("categoria", cat_buscada)
+        else:
+            print(Fore.RED + "Criterio no válido.")
+            continue
+
+        if len(encontrados) == 0:
+            print(Fore.YELLOW + "No se encontraron productos con ese criterio.")
+        else:
+            for producto in encontrados:
+                id_prod, nombre, descripcion, cantidad, precio, categoria = producto
+                desc_texto = descripcion if descripcion else "Sin descripción"
+                cat_texto = categoria if categoria else "Sin categoría"
+                print(
+                    f"ID: {id_prod} | Producto: {nombre} | Categoría: {cat_texto} | "
+                    f"Cantidad: {cantidad} | Precio: ${precio} | Descripción: {desc_texto}"
+                )
 
     elif opcion == "4":
         print(Fore.CYAN + "\n--- Eliminar producto ---")
-        print(Fore.YELLOW + "Todavía pendiente de pasar a SQLite.")
+        id_eliminar = pedir_entero_positivo("Ingresa el ID del producto a eliminar: ")
+        producto = obtener_producto_por_id(id_eliminar)
+
+        if producto is None:
+            print(Fore.RED + f"No existe ningún producto con el ID {id_eliminar}.")
+        else:
+            id_prod, nombre, descripcion, cantidad, precio, categoria = producto
+            print(
+                f"Producto encontrado: {Fore.YELLOW}{nombre}{Style.RESET_ALL} "
+                f"(Categoría: {categoria or 'Sin categoría'} | Stock: {cantidad} | Precio: ${precio})"
+            )
+            confirmacion = input("¿Estás segura de eliminar este producto? (s/n): ").strip().lower()
+
+            if confirmacion == "s":
+                eliminar_producto(id_eliminar)
+                print(Fore.GREEN + f"Producto con ID {id_eliminar} eliminado correctamente.")
+            else:
+                print(Fore.YELLOW + "Eliminación cancelada.")
 
     elif opcion == "5":
         print(Fore.GREEN + "\n¡Gracias por usar el inventario de la artística! Hasta luego.")
 
     else:
-        print(Fore.RED + "\nOpción no válida. Elige un número del 1 al 5.")
+        print(Fore.RED + "\n Opción no válida. Elige un número del 1 al 5.")
